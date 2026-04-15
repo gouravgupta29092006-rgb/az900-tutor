@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AZ-900 AI Tutor | The Scholarly Sanctuary</title>
+<meta name="description" content="AI-powered AZ-900 Azure Fundamentals tutor with practice exams, weak topic tracking, and interactive study sessions."/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+        darkMode: "class",
+        theme: {
+            extend: {
+                colors: {
+                    "on-tertiary-fixed-variant": "#7b2f00",
+                    "on-surface": "#191c1d",
+                    "on-tertiary": "#ffffff",
+                    "error": "#ba1a1a",
+                    "on-primary-container": "#edf1ff",
+                    "surface-container-lowest": "#ffffff",
+                    "on-primary": "#ffffff",
+                    "on-primary-fixed": "#001a40",
+                    "on-secondary": "#ffffff",
+                    "primary-container": "#006adc",
+                    "secondary-fixed": "#d7e2ff",
+                    "secondary-fixed-dim": "#b0c7f9",
+                    "on-error-container": "#93000a",
+                    "surface-dim": "#d9dadb",
+                    "surface-container": "#edeeef",
+                    "outline": "#727785",
+                    "primary": "#0052ae",
+                    "surface-tint": "#005bbf",
+                    "primary-fixed": "#d7e2ff",
+                    "on-background": "#191c1d",
+                    "primary-fixed-dim": "#acc7ff",
+                    "on-tertiary-container": "#ffeee7",
+                    "tertiary": "#933900",
+                    "secondary-container": "#b5ccff",
+                    "on-secondary-fixed-variant": "#2f4671",
+                    "on-tertiary-fixed": "#351000",
+                    "surface": "#f8f9fa",
+                    "inverse-primary": "#acc7ff",
+                    "background": "#f8f9fa",
+                    "on-surface-variant": "#414753",
+                    "tertiary-fixed-dim": "#ffb695",
+                    "on-primary-fixed-variant": "#004492",
+                    "on-error": "#ffffff",
+                    "on-secondary-container": "#3f5681",
+                    "surface-container-low": "#f3f4f5",
+                    "inverse-surface": "#2e3132",
+                    "outline-variant": "#c1c6d6",
+                    "inverse-on-surface": "#f0f1f2",
+                    "surface-container-high": "#e7e8e9",
+                    "tertiary-container": "#ba4b01",
+                    "tertiary-fixed": "#ffdbcc",
+                    "error-container": "#ffdad6",
+                    "on-secondary-fixed": "#001a40",
+                    "surface-bright": "#f8f9fa",
+                    "surface-variant": "#e1e3e4",
+                    "secondary": "#485e8a",
+                    "surface-container-highest": "#e1e3e4"
+                },
+                fontFamily: {
+                    "headline": ["Manrope"],
+                    "body": ["Inter"],
+                    "label": ["Inter"]
+                },
+                borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+            },
+        },
+    }
+</script>
+<style>
+    .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #e1e3e4; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: #c1c6d6; }
+    .page-section { display: none; }
+    .page-section.active { display: flex; }
+    /* Toast */
+    #toast {
+        position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(20px);
+        background: #1e293b; color: white; padding: 10px 20px; border-radius: 999px;
+        font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none;
+        transition: all 0.3s ease; z-index: 9999; white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #toast.correct { background: #15803d; }
+    #toast.wrong { background: #dc2626; }
+    /* Nav active */
+    .nav-link.nav-active {
+        background: white; color: #1d4ed8; font-weight: 600;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        border-radius: 0.75rem 0 0 0.75rem;
+    }
+    /* Exam card animations */
+    @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+    .chat-msg { animation: fadeIn 0.3s ease forwards; }
+    /* MCQ answer states */
+    .mcq-btn.answered { pointer-events: none; }
+    .mcq-btn.correct-ans { background: #dcfce7 !important; border-color: #16a34a !important; }
+    .mcq-btn.wrong-ans   { background: #fee2e2 !important; border-color: #dc2626 !important; }
+    .mcq-btn.reveal-ans  { background: #dbeafe !important; border-color: #2563eb !important; }
+</style>
+</head>
+<body class="bg-surface font-body text-on-surface flex h-screen overflow-hidden">
+
+<!-- Toast Notification -->
+<div id="toast"></div>
+
+<!-- SideNavBar (Left) -->
+<aside class="fixed left-0 top-0 h-full pt-16 flex flex-col bg-slate-100 dark:bg-slate-950 w-64 border-r-0 z-40">
+  <div class="px-6 py-8">
+    <div class="flex items-center gap-3 mb-8">
+      <div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white">
+        <span class="material-symbols-outlined">auto_awesome</span>
+      </div>
+      <div>
+        <h2 class="text-lg font-black text-slate-900 dark:text-slate-100 leading-tight">The Scholarly Sanctuary</h2>
+        <p class="text-xs text-slate-500 font-medium uppercase tracking-wider">Azure Fundamentals Path</p>
+      </div>
+    </div>
+    <nav class="space-y-1" id="mainNav">
+      <a class="nav-link nav-active flex items-center gap-3 px-4 py-3 transition-all duration-200" href="#" data-page="study" onclick="navigate('study'); return false;">
+        <span class="material-symbols-outlined">chat_bubble</span>
+        <span class="text-sm font-label">Study Session</span>
+      </a>
+      <a class="nav-link flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-slate-800 hover:bg-slate-200/50 transition-all duration-200" href="#" data-page="progress" onclick="navigate('progress'); return false;">
+        <span class="material-symbols-outlined">insights</span>
+        <span class="text-sm font-label">Progress Stats</span>
+      </a>
+      <a class="nav-link flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-slate-800 hover:bg-slate-200/50 transition-all duration-200" href="#" data-page="weak-topics" onclick="navigate('weak-topics'); return false;">
+        <span class="material-symbols-outlined">assignment_late</span>
+        <span class="text-sm font-label">Weak Topics</span>
+      </a>
+      <a class="nav-link flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-slate-800 hover:bg-slate-200/50 transition-all duration-200" href="#" data-page="glossary" onclick="navigate('glossary'); return false;">
+        <span class="material-symbols-outlined">menu_book</span>
+        <span class="text-sm font-label">Glossary</span>
+      </a>
+    </nav>
+  </div>
+  <div class="mt-auto px-6 pb-8">
+    <button id="startExamBtn" class="w-full py-3 bg-primary text-white rounded-xl font-semibold text-sm shadow-md hover:brightness-110 transition-all active:scale-95 mb-6" onclick="startPracticeExam()">
+      Start Practice Exam
+    </button>
+    <a class="flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-red-600 transition-all" href="#">
+      <span class="material-symbols-outlined">logout</span>
+      <span class="text-sm font-label">Sign Out</span>
+    </a>
+  </div>
+</aside>
+
+<!-- TopNavBar -->
+<header class="fixed top-0 left-0 w-full flex justify-between items-center px-6 h-16 bg-slate-50 dark:bg-slate-900 z-50">
+  <div class="flex items-center gap-8 pl-64">
+    <span class="text-xl font-bold text-blue-700 dark:text-blue-400 tracking-tight font-headline">AZ-900 AI Tutor</span>
+  </div>
+  <div class="flex items-center gap-4">
+    <button class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 transition-colors active:scale-95">
+      <span class="material-symbols-outlined">help_outline</span>
+    </button>
+    <button class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 transition-colors active:scale-95">
+      <span class="material-symbols-outlined">settings</span>
+    </button>
+    <div class="h-8 w-8 rounded-full bg-slate-200 overflow-hidden ml-2 border border-slate-300">
+      <img alt="Student profile avatar" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAa8mQEZW4v1NI6_kPUJlF2i_5SLCYbRT8lQP2Yj46i4KMuvjJifoX-CEAg1sqLymHI-lcBKJ021JTK8Oeaktu3OdLJhthIRjdv1wNikaoc22UBYT5Q3CaCsA3NaTYUHIWQHlTraN2-AOYN33tIKxkvyHfhbjuaYpLuZ19Nz5uGbXaHWuRGtDrZR4Z2TThFpFTX1AcXrZGNjtVOr8o9pPovnW7TaMyzJcy0qi7vnGSyWg4aviIYDwlf8PCmxpKrS1ZqXVUKOAA4rKIE"/>
+    </div>
+  </div>
+</header>
+
+<!-- Main Content Area -->
+<main class="flex-1 flex ml-64 pt-16 bg-surface">
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- PAGE: Study Session (default)             -->
+  <!-- ══════════════════════════════════════════ -->
+  <section id="page-study" class="page-section active flex-1 flex flex-col relative">
+    <div id="chatBox" class="flex-1 overflow-y-auto p-8 space-y-8 pb-32">
+      <!-- Static welcome/demo message -->
+      <div class="flex justify-end chat-msg">
+        <div class="max-w-[80%] bg-primary-fixed-dim text-on-surface p-4 px-6 rounded-3xl rounded-tr-sm shadow-sm">
+          <p class="text-sm font-body">Can you explain the difference between Azure Resource Groups and Resource Manager?</p>
+        </div>
+      </div>
+      <div class="flex justify-start chat-msg">
+        <div class="max-w-[90%] bg-surface-container-high p-1 rounded-3xl rounded-tl-sm">
+          <div class="bg-surface-container-lowest p-6 rounded-[1.4rem] rounded-tl-sm border border-outline-variant/15">
+            <div class="flex items-start gap-4 mb-4">
+              <div class="w-8 h-8 rounded-lg bg-tertiary-fixed text-tertiary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+              </div>
+              <h3 class="text-xl font-headline font-bold text-on-surface">Resource Groups vs. Resource Manager</h3>
+            </div>
+            <div class="space-y-4 text-on-surface-variant">
+              <p class="text-sm font-semibold text-on-surface"><span class="bg-primary-fixed px-1 rounded">Definition:</span> Azure Resource Manager (ARM) is the deployment service, while Resource Groups are logical containers for those deployments.</p>
+              <p class="text-sm leading-relaxed">Think of ARM as the <strong>architect</strong> that follows a blueprint to build your infrastructure, and the Resource Group as the <strong>folder</strong> where all the physical components of that building are stored for easy management.</p>
+              <div class="bg-surface-container-low p-4 rounded-xl border-l-4 border-primary">
+                <span class="text-xs font-bold uppercase tracking-widest text-primary block mb-2">Example Use Case</span>
+                <ul class="text-sm space-y-2 list-disc pl-4">
+                  <li>Deploying a VM, VNet, and Storage Account via an ARM Template.</li>
+                  <li>Applying a tag to a Resource Group to track billing for a specific department.</li>
+                </ul>
+              </div>
+              <!-- MCQ Section -->
+              <div class="mt-8 pt-6 border-t border-outline-variant/30">
+                <p class="font-headline font-semibold text-on-surface mb-4">Knowledge Check: Which service allows you to manage resources across different subscriptions?</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="demoMCQ">
+                  <button class="mcq-btn flex items-center gap-3 p-4 rounded-xl bg-surface-container-low hover:bg-surface-container-lowest hover:shadow-md transition-all text-left group border border-transparent" onclick="checkAnswer(this, 'A', 'B', 'Azure Architecture')">
+                    <span class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center font-bold text-xs group-hover:bg-primary group-hover:text-white transition-colors">A</span>
+                    <span class="text-sm font-medium">Resource Groups</span>
+                  </button>
+                  <button class="mcq-btn flex items-center gap-3 p-4 rounded-xl bg-surface-container-low hover:bg-surface-container-lowest hover:shadow-md transition-all text-left group border border-transparent" onclick="checkAnswer(this, 'B', 'B', 'Azure Architecture')">
+                    <span class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center font-bold text-xs group-hover:bg-primary group-hover:text-white transition-colors">B</span>
+                    <span class="text-sm font-medium">Resource Manager</span>
+                  </button>
+                  <button class="mcq-btn flex items-center gap-3 p-4 rounded-xl bg-surface-container-low hover:bg-surface-container-lowest hover:shadow-md transition-all text-left group border border-transparent" onclick="checkAnswer(this, 'C', 'B', 'Azure Architecture')">
+                    <span class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center font-bold text-xs group-hover:bg-primary group-hover:text-white transition-colors">C</span>
+                    <span class="text-sm font-medium">Azure Monitor</span>
+                  </button>
+                  <button class="mcq-btn flex items-center gap-3 p-4 rounded-xl bg-surface-container-low hover:bg-surface-container-lowest hover:shadow-md transition-all text-left group border border-transparent" onclick="checkAnswer(this, 'D', 'B', 'Azure Architecture')">
+                    <span class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center font-bold text-xs group-hover:bg-primary group-hover:text-white transition-colors">D</span>
+                    <span class="text-sm font-medium">Azure Policy</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Input Area -->
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 w-full max-w-3xl px-6">
+      <div class="relative group">
+        <input
+          id="chatInput"
+          type="text"
+          placeholder="Ask a question about AZ-900..."
+          class="w-full bg-surface-container-lowest border border-outline-variant/50 rounded-2xl px-6 py-4 pr-16 text-sm text-on-surface placeholder-slate-400 shadow-md focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition-all"
+          onkeydown="if(event.key==='Enter') document.getElementById('sendBtn').click()"
+        />
+        <button id="sendBtn" class="absolute right-3 top-1/2 -translate-y-1/2 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center hover:shadow-lg active:scale-95 transition-all">
+          <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">send</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- PAGE: Progress Stats                      -->
+  <!-- ══════════════════════════════════════════ -->
+  <section id="page-progress" class="page-section flex-1 flex-col overflow-y-auto p-8 gap-6">
+    <div>
+      <h1 class="text-2xl font-headline font-bold text-on-surface mb-1">Progress Stats</h1>
+      <p class="text-sm text-slate-500">Your performance breakdown for this session</p>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-3 gap-4">
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+        <div class="text-4xl font-black text-on-surface" id="statsCorrect">0</div>
+        <div class="text-xs font-bold text-emerald-600 uppercase mt-1">Correct</div>
+      </div>
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+        <div class="text-4xl font-black text-on-surface" id="statsWrong">0</div>
+        <div class="text-xs font-bold text-red-500 uppercase mt-1">Wrong</div>
+      </div>
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+        <div class="text-4xl font-black text-on-surface" id="statsAccuracy">—</div>
+        <div class="text-xs font-bold text-blue-600 uppercase mt-1">Accuracy</div>
+      </div>
+    </div>
+
+    <!-- Per-Topic Table -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100">
+        <h2 class="font-headline font-bold text-on-surface">Topic Breakdown</h2>
+      </div>
+      <div id="topicTable" class="divide-y divide-slate-50">
+        <div class="px-6 py-8 text-center text-slate-400 text-sm">No data yet — answer some questions to see your stats!</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- PAGE: Weak Topics                         -->
+  <!-- ══════════════════════════════════════════ -->
+  <section id="page-weak-topics" class="page-section flex-1 flex-col overflow-y-auto p-8 gap-6">
+    <div>
+      <h1 class="text-2xl font-headline font-bold text-on-surface mb-1">Weak Topics</h1>
+      <p class="text-sm text-slate-500">Topics you should focus on — sorted by error rate</p>
+    </div>
+    <div id="weakTopicsPage" class="space-y-3">
+      <div class="px-6 py-8 text-center text-slate-400 text-sm bg-white rounded-2xl shadow-sm border border-slate-100">Answer some questions first to detect your weak areas!</div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- PAGE: Glossary                            -->
+  <!-- ══════════════════════════════════════════ -->
+  <section id="page-glossary" class="page-section flex-1 flex-col overflow-y-auto p-8 gap-6">
+    <div>
+      <h1 class="text-2xl font-headline font-bold text-on-surface mb-1">AZ-900 Glossary</h1>
+      <p class="text-sm text-slate-500">Key terms for the Azure Fundamentals exam</p>
+    </div>
+    <input id="glossarySearch" type="text" placeholder="Search terms..." onkeyup="filterGlossary()" class="w-full max-w-lg bg-white border border-slate-200 rounded-xl px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"/>
+    <div id="glossaryList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+  </section>
+
+  <!-- Right Sidebar (always visible) -->
+  <aside class="w-80 bg-surface-container-low p-6 flex flex-col gap-6 overflow-y-auto shrink-0">
+    <!-- Progress Card -->
+    <div class="bg-surface-container-lowest p-5 rounded-2xl shadow-sm">
+      <h4 class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4 flex items-center gap-2">
+        <span class="material-symbols-outlined text-sm">analytics</span> Session Progress
+      </h4>
+      <div class="flex gap-4 items-end mb-6">
+        <div class="flex-1">
+          <div class="text-3xl font-black text-on-surface" id="correctCount">0</div>
+          <div class="text-[10px] font-bold text-emerald-600 uppercase">Correct</div>
+        </div>
+        <div class="w-[1px] h-10 bg-slate-100"></div>
+        <div class="flex-1">
+          <div class="text-3xl font-black text-on-surface" id="wrongCount">0</div>
+          <div class="text-[10px] font-bold text-red-500 uppercase">Wrong</div>
+        </div>
+      </div>
+      <div class="space-y-2">
+        <div class="flex justify-between text-[10px] font-bold uppercase text-slate-400">
+          <span>Daily Goal</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+          <div class="h-full bg-primary rounded-full transition-all duration-500" id="progressBar" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weak Topics Card -->
+    <div class="bg-surface-container-lowest p-5 rounded-2xl shadow-sm flex-1">
+      <h4 class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4 flex items-center gap-2">
+        <span class="material-symbols-outlined text-sm">warning</span> Focus Areas
+      </h4>
+      <div class="space-y-3" id="weakTopicsList">
+        <p class="text-xs text-slate-400">Answer questions to detect weak areas.</p>
+      </div>
+      <!-- Visual Decor -->
+      <div class="mt-8 rounded-xl overflow-hidden relative group">
+        <img alt="Deep learning visualization" class="w-full h-32 object-cover opacity-80 group-hover:scale-105 transition-transform duration-700" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAGw1lgqFpIOfZRYBQL7Fu0Ciry_kf_XBTxiDzvUTCU5qN2opQJp5in3YjgaNV7sEnr4m2kyKKMZxfiSQ0atpdmqdqUxvH1REfei355C9QQvhdRRy9PilQSUBTfxRcnVpbZlgFQK6tsYw1ga1ZuJMTnO84KsSXwzbaz0aDr7D7-t8I0_PetP9t8wHh2qvgRpCVI2XlLleJFZ5ZMPbGLBAEE4M-i9GN3mCpGaG_xwhYDx39G3p598a2o4_E1qrB9Yeu2KP6KScWphdcd"/>
+        <div class="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent flex items-end p-4">
+          <span class="text-white text-xs font-bold">Earned "Cloud Cadet" Badge</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Users/Social -->
+    <div class="bg-surface-container-lowest p-5 rounded-2xl shadow-sm">
+      <div class="flex items-center gap-2">
+        <div class="flex -space-x-2">
+          <img class="w-6 h-6 rounded-full border-2 border-white" alt="Woman student" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAEWqY_0E5jzS7IQ1fNXo_mFMHwDAm_nZRSbMv_s5nzmhd4T7f7U6YCKKioUD63WEoO97klJGBzmTrjsRZH-lMxl3v4mxR43XPExHU9dhV-t3eHLvF4Tp5CTPmn9P7KxVwIw6zbNpidE1_xtckZkuoJt6slq-Zhc2fR5NUpfFxlmVcW7eoTX81l3Nes2ypT2x-q9T12WqwHH_2VYp4qFm9XUT2_Ne1yzEqfn9P1kiZoGvu61Lpm8ly7UYROdLH26y_uQQTEjHhYP_V7"/>
+          <img class="w-6 h-6 rounded-full border-2 border-white" alt="Man student" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC1O7e1v0Y9_TCGb7RWbNEzTWXCyr7yorUCjVBilJRXlvkg6icvFH_7Suv4KWFJGHA9-A07GiwqRZgn5iu0SvViHrDiSc9AnKNugl_5z-DWo-AZSnKEf6kXF3okeAZScCDkrZ7-7o-5d79jnyyFHrTkfW0AZ8zYuwE_yMNsZrsyZXgMHK7nV_uzOo0Mp4c6Y6qM1YSu1peM9DzQU_iMEi0Z-ITxlX8ymuUB2wRv65bYtoxgWXEIzIHrQmyL6UbSrspjLETWKi0DhZui"/>
+          <div class="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center text-[8px] font-bold border-2 border-white">+42</div>
+        </div>
+        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-tighter">Studying now</span>
+      </div>
+    </div>
+  </aside>
+
+</main>
+
+<script>
+// =====================================================================
+// 🔵 API BASE URL — update this after Railway deployment
+// =====================================================================
+const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://127.0.0.1:8000'
+    : 'https://REPLACE_WITH_YOUR_RAILWAY_URL';
+
+// =====================================================================
+// 🔵 GLOBAL STATE
+// =====================================================================
+const state = {
+    correct: 0,
+    wrong: 0,
+    dailyGoal: 15,
+    topicStats: {},     // { "Azure Networking": { correct: 2, wrong: 5 } }
+    sessionHistory: [], // chat history array
+};
+
+// =====================================================================
+// 🔵 TOAST HELPER
+// =====================================================================
+function showToast(message, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = message;
+    t.className = 'show' + (type ? ' ' + type : '');
+    setTimeout(() => { t.className = ''; }, 2500);
+}
+
+// =====================================================================
+// 🔵 NAVIGATION
+// =====================================================================
+function navigate(page) {
+    // Hide all pages
+    document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+    // Show target page
+    const target = document.getElementById('page-' + page);
+    if (target) target.classList.add('active');
+
+    // Update nav active state
+    document.querySelectorAll('.nav-link').forEach(link => {
+        link.classList.remove(
+            'nav-active', 'bg-white', 'text-blue-700', 'shadow-sm',
+            'rounded-tl-xl', 'rounded-bl-xl'
+        );
+        link.classList.add('text-slate-500');
+        if (link.dataset.page === page) {
+            link.classList.remove('text-slate-500');
+            link.classList.add('nav-active');
+        }
+    });
+
+    // Refresh page-specific data
+    if (page === 'progress') renderProgressPage();
+    if (page === 'weak-topics') renderWeakTopicsPage();
+    if (page === 'glossary') renderGlossary();
+}
+
+// =====================================================================
+// 🔵 UPDATE SIDEBAR STATS UI
+// =====================================================================
+function updateStatsUI() {
+    document.getElementById('correctCount').textContent = state.correct;
+    document.getElementById('wrongCount').textContent = state.wrong;
+
+    const total = state.correct + state.wrong;
+    const pct = total === 0 ? 0 : Math.min(Math.round((total / state.dailyGoal) * 100), 100);
+    document.getElementById('progressPct').textContent = pct + '%';
+    document.getElementById('progressBar').style.width = pct + '%';
+}
+
+// =====================================================================
+// 🔵 UPDATE SIDEBAR WEAK TOPICS
+// =====================================================================
+function updateWeakTopicsUI() {
+    const container = document.getElementById('weakTopicsList');
+    const topics = getSortedWeakTopics();
+
+    if (topics.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400">Answer questions to detect weak areas.</p>';
+        return;
+    }
+
+    const colors = [
+        { bg: 'orange-50', border: 'orange-100', title: 'orange-800', text: 'orange-700', btn: 'orange-900', btnBg: 'orange-200/50', btnHov: 'orange-200' },
+        { bg: 'blue-50', border: 'blue-100', title: 'blue-800', text: 'blue-700', btn: 'blue-900', btnBg: 'blue-200/50', btnHov: 'blue-200' },
+        { bg: 'red-50', border: 'red-100', title: 'red-800', text: 'red-700', btn: 'red-900', btnBg: 'red-200/50', btnHov: 'red-200' },
+    ];
+
+    container.innerHTML = topics.slice(0, 3).map((t, i) => {
+        const c = colors[i % colors.length];
+        const rate = Math.round(t.error_rate * 100);
+        return `
+        <div class="p-4 bg-${c.bg} border border-${c.border} rounded-xl">
+            <h5 class="text-sm font-bold text-${c.title}">${t.topic}</h5>
+            <p class="text-xs text-${c.text} mt-1">${t.wrong} wrong out of ${t.total} (${rate}% error rate)</p>
+            <button onclick="practiseTopic('${t.topic}')"
+                class="mt-3 text-[10px] font-bold uppercase tracking-widest text-${c.btn} bg-${c.btnBg} px-3 py-1 rounded-full hover:bg-${c.btnHov} transition-colors">
+                Practice Topic
+            </button>
+        </div>`;
+    }).join('');
+}
+
+// =====================================================================
+// 🔵 TOPIC HELPERS
+// =====================================================================
+function getSortedWeakTopics() {
+    return Object.entries(state.topicStats)
+        .map(([topic, counts]) => {
+            const total = counts.correct + counts.wrong;
+            const error_rate = total === 0 ? 0 : counts.wrong / total;
+            return { topic, ...counts, total, error_rate };
+        })
+        .filter(t => t.total > 0)
+        .sort((a, b) => b.error_rate - a.error_rate);
+}
+
+function updateTopicStat(topic, isCorrect) {
+    if (!state.topicStats[topic]) {
+        state.topicStats[topic] = { correct: 0, wrong: 0 };
+    }
+    if (isCorrect) state.topicStats[topic].correct++;
+    else state.topicStats[topic].wrong++;
+}
+
+// =====================================================================
+// 🔵 CHECK ANSWER (unified 3-arg signature)
+// =====================================================================
+async function checkAnswer(button, selected, correct, topic) {
+    topic = topic || 'Azure';
+    const isCorrect = selected === correct;
+
+    // Lock all sibling buttons in the same MCQ group
+    const group = button.closest('.grid') || button.parentElement;
+    group.querySelectorAll('.mcq-btn').forEach(b => {
+        b.classList.add('answered');
+        if (b.dataset.label === correct || b.querySelector('span')?.textContent?.trim() === correct) {
+            b.classList.add('reveal-ans');
+        }
+    });
+
+    if (isCorrect) {
+        button.classList.add('correct-ans');
+        showToast('✅ Correct! Well done.', 'correct');
+        state.correct++;
+    } else {
+        button.classList.add('wrong-ans');
+        showToast('❌ Wrong — the correct answer is ' + correct, 'wrong');
+        state.wrong++;
+    }
+
+    updateTopicStat(topic, isCorrect);
+    updateStatsUI();
+    updateWeakTopicsUI();
+
+    // Send to backend
+    try {
+        await fetch(`${API_BASE}/evaluate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ topic, correct: isCorrect })
+        });
+    } catch (e) {
+        console.warn('Backend /evaluate unreachable — running in offline mode');
+    }
+}
+
+// =====================================================================
+// 🔵 LOAD STATS FROM BACKEND ON START
+// =====================================================================
+async function loadStats() {
+    try {
+        const res = await fetch(`${API_BASE}/stats`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.user_stats) {
+            state.correct = data.user_stats.correct || 0;
+            state.wrong = data.user_stats.wrong || 0;
+            if (data.user_stats.topics) {
+                state.topicStats = {};
+                for (const [k, v] of Object.entries(data.user_stats.topics)) {
+                    state.topicStats[k] = { correct: v.correct || 0, wrong: v.wrong || 0 };
+                }
+            }
+            updateStatsUI();
+            updateWeakTopicsUI();
+        }
+    } catch (e) {
+        console.info('Backend not reachable — starting fresh session');
+    }
+}
+
+// =====================================================================
+// 🔵 CHAT BACKEND CALL (PRESERVED)
+// =====================================================================
+let chatHistory = [];
+
+async function askQuestion(query) {
+    const res = await fetch(`${API_BASE}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, history: chatHistory })
+    });
+    return await res.json();
+}
+
+// =====================================================================
+// 🔵 SEND BUTTON LOGIC (PRESERVED + ENHANCED)
+// =====================================================================
+document.getElementById('sendBtn').onclick = async () => {
+    const input = document.getElementById('chatInput');
+    const chatBox = document.getElementById('chatBox');
+    const query = input.value.trim();
+    if (!query) return;
+
+    // Ensure we're on study page
+    navigate('study');
+
+    chatHistory.push({ role: 'user', content: query });
+
+    // User message
+    const userDiv = document.createElement('div');
+    userDiv.className = 'flex justify-end chat-msg';
+    userDiv.innerHTML = `
+        <div class="max-w-[80%] bg-primary-fixed-dim text-on-surface p-4 px-6 rounded-3xl rounded-tr-sm shadow-sm">
+            <p class="text-sm font-body">${escapeHtml(query)}</p>
+        </div>`;
+    chatBox.appendChild(userDiv);
+
+    // Loading indicator
+    const loadingDiv = document.createElement('div');
+    loadingDiv.id = 'loading';
+    loadingDiv.className = 'flex justify-start';
+    loadingDiv.innerHTML = `
+        <div class="bg-surface-container-high px-6 py-4 rounded-3xl rounded-tl-sm flex items-center gap-3">
+            <div class="flex gap-1">
+                <span class="w-2 h-2 bg-primary rounded-full animate-bounce" style="animation-delay:0s"></span>
+                <span class="w-2 h-2 bg-primary rounded-full animate-bounce" style="animation-delay:0.15s"></span>
+                <span class="w-2 h-2 bg-primary rounded-full animate-bounce" style="animation-delay:0.3s"></span>
+            </div>
+            <span class="text-xs text-slate-400">Thinking...</span>
+        </div>`;
+    chatBox.appendChild(loadingDiv);
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    input.value = '';
+
+    try {
+        const res = await askQuestion(query);
+        loadingDiv.remove();
+
+        let responseDiv = document.createElement('div');
+        responseDiv.className = 'flex justify-start chat-msg';
+
+        if (res.mode === 'exam_question') {
+            chatHistory.push({ role: 'assistant', content: res.answer });
+            responseDiv.innerHTML = `
+            <div class="max-w-[90%] bg-surface-container-high p-6 rounded-3xl rounded-tl-sm">
+                <div class="flex items-center gap-2 mb-2 font-bold text-primary">
+                    <span class="material-symbols-outlined">quiz</span> Exam Question Walkthrough
+                </div>
+                <div class="text-sm whitespace-pre-wrap">${escapeHtml(res.answer)}</div>
+            </div>`;
+        } else {
+            chatHistory.push({ role: 'assistant', content: 'Definition: ' + (res.definition || '') });
+
+            // Build MCQ buttons
+            let mcqHtml = '<p class="text-sm text-slate-400">No quiz generated.</p>';
+            if (res.mcq && res.mcq.question && res.mcq.options) {
+                const topic = res.topic || query.slice(0, 40);
+                const correct = res.mcq.correct_answer || '';
+                mcqHtml = `
+                <p class="font-headline font-semibold text-on-surface mb-3">${escapeHtml(res.mcq.question)}</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    ${res.mcq.options.map(opt => `
+                    <button class="mcq-btn flex items-center gap-3 p-4 rounded-xl bg-surface-container-low hover:bg-surface-container-lowest hover:shadow-md transition-all text-left group border border-transparent"
+                        onclick="checkAnswer(this, '${opt.label}', '${escapeHtml(correct)}', '${escapeHtml(topic)}')">
+                        <span class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center font-bold text-xs group-hover:bg-primary group-hover:text-white transition-colors">${opt.label}</span>
+                        <span class="text-sm font-medium">${escapeHtml(opt.text)}</span>
+                    </button>`).join('')}
+                </div>`;
+            }
+
+            responseDiv.innerHTML = `
+            <div class="max-w-[90%] bg-surface-container-high p-1 rounded-3xl rounded-tl-sm">
+                <div class="bg-surface-container-lowest p-6 rounded-[1.4rem] rounded-tl-sm border border-outline-variant/15">
+                    <div class="flex items-start gap-4 mb-4">
+                        <div class="w-8 h-8 rounded-lg bg-tertiary-fixed text-tertiary flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-sm" style="font-variation-settings:'FILL' 1;">auto_awesome</span>
+                        </div>
+                        <h3 class="text-lg font-headline font-bold text-on-surface">${escapeHtml(query)}</h3>
+                    </div>
+                    <div class="space-y-4 text-on-surface-variant">
+                        ${res.definition ? `<p class="text-sm font-semibold text-on-surface"><span class="bg-primary-fixed px-1 rounded">Definition:</span> ${escapeHtml(res.definition)}</p>` : ''}
+                        ${res.simple_explanation ? `<p class="text-sm leading-relaxed">${escapeHtml(res.simple_explanation)}</p>` : ''}
+                        ${res.real_world_example ? `
+                        <div class="bg-surface-container-low p-4 rounded-xl border-l-4 border-primary">
+                            <span class="text-xs font-bold uppercase tracking-widest text-primary block mb-2">Example</span>
+                            <p class="text-sm">${escapeHtml(res.real_world_example)}</p>
+                        </div>` : ''}
+                        ${res.mcq ? `
+                        <div class="mt-6 pt-4 border-t border-outline-variant/30">
+                            ${mcqHtml}
+                        </div>` : ''}
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        chatBox.appendChild(responseDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+    } catch (err) {
+        loadingDiv.remove();
+        const errDiv = document.createElement('div');
+        errDiv.className = 'flex justify-start chat-msg';
+        errDiv.innerHTML = `
+        <div class="bg-red-50 border border-red-100 text-red-700 px-6 py-4 rounded-2xl text-sm max-w-[80%]">
+            ⚠️ Backend unreachable. Make sure the server is running at <b>http://127.0.0.1:8000</b>
+        </div>`;
+        chatBox.appendChild(errDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+};
+
+// =====================================================================
+// 🔵 PRACTICE EXAM
+// =====================================================================
+async function startPracticeExam() {
+    navigate('study');
+    const chatBox = document.getElementById('chatBox');
+
+    // Loading notice
+    const notice = document.createElement('div');
+    notice.className = 'flex justify-start chat-msg';
+    notice.innerHTML = `
+    <div class="bg-surface-container-high px-6 py-4 rounded-3xl text-sm font-medium text-primary flex items-center gap-2">
+        <span class="material-symbols-outlined animate-spin" style="animation:spin 1s linear infinite">settings</span>
+        Generating your practice exam...
+    </div>`;
+    chatBox.appendChild(notice);
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    try {
+        const res = await fetch(`${API_BASE}/start-exam`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ count: 10 })
+        });
+        const data = await res.json();
+        notice.remove();
+        renderExam(data);
+    } catch (e) {
+        notice.remove();
+        const errDiv = document.createElement('div');
+        errDiv.className = 'flex justify-start';
+        errDiv.innerHTML = `<div class="bg-red-50 border border-red-100 text-red-700 px-6 py-4 rounded-2xl text-sm">⚠️ Could not load exam. Is the backend running?</div>`;
+        chatBox.appendChild(errDiv);
+    }
+}
+
+function renderExam(data) {
+    const chatBox = document.getElementById('chatBox');
+    const examDiv = document.createElement('div');
+    examDiv.className = 'flex justify-start chat-msg';
+
+    const questionsHtml = data.questions.map((q, idx) => `
+    <div class="mb-8 pb-8 border-b border-outline-variant/20 last:border-0 last:mb-0 last:pb-0">
+        <div class="flex items-center gap-2 mb-3">
+            <span class="w-6 h-6 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center shrink-0">${q.id}</span>
+            <p class="font-semibold text-sm text-on-surface">${escapeHtml(q.question)}</p>
+        </div>
+        <p class="text-xs text-slate-400 mb-3 ml-8">Topic: ${escapeHtml(q.topic)}</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 ml-8">
+            ${q.options.map(opt => `
+            <button class="mcq-btn flex items-center gap-3 p-3 rounded-xl bg-surface-container-low hover:bg-surface-container-lowest hover:shadow-md transition-all text-left group border border-transparent"
+                onclick="checkAnswer(this, '${opt.label}', '${escapeHtml(q.correct_answer)}', '${escapeHtml(q.topic)}'); this.closest('.mb-8, .border-b').querySelector('.exam-explanation')?.classList.remove('hidden')">
+                <span class="w-7 h-7 rounded-full bg-surface-container-highest flex items-center justify-center font-bold text-xs group-hover:bg-primary group-hover:text-white transition-colors">${opt.label}</span>
+                <span class="text-sm">${escapeHtml(opt.text)}</span>
+            </button>`).join('')}
+        </div>
+        <div class="exam-explanation hidden mt-3 ml-8 text-xs text-slate-500 bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
+            💡 ${escapeHtml(q.explanation)}
+        </div>
+    </div>`).join('');
+
+    examDiv.innerHTML = `
+    <div class="w-full max-w-3xl bg-surface-container-high p-1 rounded-3xl rounded-tl-sm">
+        <div class="bg-surface-container-lowest p-6 rounded-[1.4rem] rounded-tl-sm border border-outline-variant/15">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center">
+                    <span class="material-symbols-outlined text-sm" style="font-variation-settings:'FILL' 1;">quiz</span>
+                </div>
+                <div>
+                    <h3 class="font-headline font-bold text-on-surface">Practice Exam — ${escapeHtml(data.topic)}</h3>
+                    <p class="text-xs text-slate-400">${data.question_count} questions · Answer each to see explanation</p>
+                </div>
+            </div>
+            ${questionsHtml}
+        </div>
+    </div>`;
+    chatBox.appendChild(examDiv);
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function practiseTopic(topic) {
+    navigate('study');
+    // Pre-fill and send a topic-specific exam
+    fetch(`${API_BASE}/start-exam`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic, count: 5 })
+    }).then(r => r.json()).then(data => renderExam(data)).catch(() => {
+        showToast('Backend unreachable', 'wrong');
+    });
+}
+
+// =====================================================================
+// 🔵 PROGRESS PAGE
+// =====================================================================
+function renderProgressPage() {
+    document.getElementById('statsCorrect').textContent = state.correct;
+    document.getElementById('statsWrong').textContent = state.wrong;
+    const total = state.correct + state.wrong;
+    document.getElementById('statsAccuracy').textContent = total === 0 ? '—' : Math.round((state.correct / total) * 100) + '%';
+
+    const tableDiv = document.getElementById('topicTable');
+    const topics = getSortedWeakTopics();
+    if (topics.length === 0) {
+        tableDiv.innerHTML = '<div class="px-6 py-8 text-center text-slate-400 text-sm">No data yet — answer some questions to see your stats!</div>';
+        return;
+    }
+
+    tableDiv.innerHTML = topics.map(t => {
+        const rate = Math.round(t.error_rate * 100);
+        const barColor = rate >= 60 ? 'bg-red-400' : rate >= 30 ? 'bg-amber-400' : 'bg-emerald-400';
+        return `
+        <div class="px-6 py-4 flex items-center gap-4">
+            <div class="flex-1">
+                <div class="text-sm font-medium text-on-surface">${escapeHtml(t.topic)}</div>
+                <div class="text-xs text-slate-400 mt-0.5">${t.correct} correct · ${t.wrong} wrong</div>
+            </div>
+            <div class="w-24 text-right">
+                <div class="text-xs font-bold ${rate >= 60 ? 'text-red-500' : rate >= 30 ? 'text-amber-500' : 'text-emerald-600'}">${rate}% error</div>
+                <div class="h-1.5 w-full bg-slate-100 rounded-full mt-1 overflow-hidden">
+                    <div class="h-full ${barColor} rounded-full" style="width:${rate}%"></div>
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// =====================================================================
+// 🔵 WEAK TOPICS PAGE
+// =====================================================================
+function renderWeakTopicsPage() {
+    const container = document.getElementById('weakTopicsPage');
+    const topics = getSortedWeakTopics();
+    if (topics.length === 0) {
+        container.innerHTML = '<div class="px-6 py-8 text-center text-slate-400 text-sm bg-white rounded-2xl shadow-sm border border-slate-100">Answer some questions first to detect your weak areas!</div>';
+        return;
+    }
+    container.innerHTML = topics.map(t => {
+        const rate = Math.round(t.error_rate * 100);
+        const isWeak = rate >= 50;
+        return `
+        <div class="bg-white rounded-2xl p-5 shadow-sm border ${isWeak ? 'border-red-100' : 'border-slate-100'} flex items-center gap-4">
+            <div class="flex-1">
+                <h3 class="font-semibold text-on-surface ${isWeak ? 'text-red-700' : ''}">${escapeHtml(t.topic)}</h3>
+                <p class="text-xs text-slate-400 mt-1">${t.correct} correct · ${t.wrong} wrong · ${rate}% error rate</p>
+                <div class="h-1.5 w-40 bg-slate-100 rounded-full mt-2 overflow-hidden">
+                    <div class="h-full ${isWeak ? 'bg-red-400' : rate >= 30 ? 'bg-amber-400' : 'bg-emerald-400'} rounded-full" style="width:${rate}%"></div>
+                </div>
+            </div>
+            <button onclick="practiseTopic('${escapeHtml(t.topic)}')"
+                class="px-4 py-2 text-xs font-bold uppercase tracking-wide bg-primary text-white rounded-xl hover:brightness-110 transition-all active:scale-95 shrink-0">
+                Practice
+            </button>
+        </div>`;
+    }).join('');
+}
+
+// =====================================================================
+// 🔵 GLOSSARY
+// =====================================================================
+const GLOSSARY = [
+    { term: 'IaaS', def: 'Infrastructure as a Service — rent VMs, storage & networking (e.g. Azure VMs).' },
+    { term: 'PaaS', def: 'Platform as a Service — managed runtime for apps without managing the OS (e.g. App Service).' },
+    { term: 'SaaS', def: 'Software as a Service — fully managed apps accessed via browser (e.g. Microsoft 365).' },
+    { term: 'Azure Region', def: 'A geographic area containing one or more Azure data centers.' },
+    { term: 'Availability Zone', def: 'Physically separate data centers within a region for fault isolation.' },
+    { term: 'Resource Group', def: 'A container for grouping related Azure resources managed as a unit.' },
+    { term: 'ARM', def: 'Azure Resource Manager — the deployment and management layer for Azure.' },
+    { term: 'VNet', def: 'Virtual Network — a private network in Azure for resource communication.' },
+    { term: 'VNet Peering', def: 'Connecting two VNets so resources can communicate across them.' },
+    { term: 'SLA', def: 'Service Level Agreement — Microsoft\'s uptime/connectivity guarantee for a service.' },
+    { term: 'RBAC', def: 'Role-Based Access Control — grants users access based on their assigned roles.' },
+    { term: 'AAD', def: 'Azure Active Directory — cloud-based identity and access management service.' },
+    { term: 'MFA', def: 'Multi-Factor Authentication — requires 2+ credentials for login security.' },
+    { term: 'Blob Storage', def: 'Object storage for unstructured data like images, videos, and documents.' },
+    { term: 'LRS', def: 'Locally Redundant Storage — 3 copies within a single data center.' },
+    { term: 'GRS', def: 'Geo-Redundant Storage — replicates data to a secondary region.' },
+    { term: 'Azure Policy', def: 'Enforces organizational standards and compliance across Azure resources.' },
+    { term: 'Management Group', def: 'A governance container above subscriptions for applying policies at scale.' },
+    { term: 'Azure Monitor', def: 'Collects, analyzes, and acts on telemetry from cloud and on-premises environments.' },
+    { term: 'TCO Calculator', def: 'Total Cost of Ownership calculator to compare on-prem vs cloud costs.' },
+    { term: 'CapEx', def: 'Capital Expenditure — upfront investment in physical infrastructure.' },
+    { term: 'OpEx', def: 'Operational Expenditure — pay-as-you-go spending model used in cloud.' },
+    { term: 'Azure Functions', def: 'Serverless compute — run event-driven code without provisioning servers.' },
+    { term: 'High Availability', def: 'Minimal downtime design using redundancy and failover mechanisms.' },
+    { term: 'Scalability', def: 'Ability to increase/decrease resources to match demand.' },
+];
+
+function renderGlossary(filter = '') {
+    const list = document.getElementById('glossaryList');
+    const filtered = filter
+        ? GLOSSARY.filter(g => g.term.toLowerCase().includes(filter) || g.def.toLowerCase().includes(filter))
+        : GLOSSARY;
+    list.innerHTML = filtered.map(g => `
+    <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-100">
+        <h4 class="font-bold text-sm text-primary">${escapeHtml(g.term)}</h4>
+        <p class="text-xs text-slate-500 mt-1 leading-relaxed">${escapeHtml(g.def)}</p>
+    </div>`).join('');
+}
+
+function filterGlossary() {
+    const q = document.getElementById('glossarySearch').value.toLowerCase();
+    renderGlossary(q);
+}
+
+// =====================================================================
+// 🔵 XSS HELPER
+// =====================================================================
+function escapeHtml(str) {
+    if (str === undefined || str === null) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// =====================================================================
+// 🔵 INIT
+// =====================================================================
+loadStats();
+renderGlossary();
+
+</script>
+</body>
+</html>
