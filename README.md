@@ -105,8 +105,6 @@ az900-tutor/
 ├── 🌐 code.html                    # Bundled frontend UI (served at /app)
 │
 ├── 📄 requirements.txt             # Python dependencies
-├── 📄 Procfile                     # Deployment config (Railway / Heroku)
-├── 📄 runtime.txt                  # Python runtime pin
 ├── 📄 .env                         # Environment variables (GROQ_API_KEY, etc.)
 ├── 📄 DESIGN.md                    # UI/UX design system documentation
 └── 📄 README.md                    # This file
