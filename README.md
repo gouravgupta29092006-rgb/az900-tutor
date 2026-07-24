@@ -1,138 +1,530 @@
-# AZ-900 AI Tutor — Offline RAG Backend
+<div align="center">
 
-A fully offline, retrieval-augmented generation (RAG) system that serves as an intelligent tutor for the **Microsoft AZ-900: Azure Fundamentals** certification.
+# 🎓 AZ-900 AI Tutor
 
-## Architecture
+**An intelligent, local-first RAG tutor for the Microsoft Azure Fundamentals (AZ-900) certification**
+
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Ollama](https://img.shields.io/badge/Ollama-Mistral-FF6B6B)](https://ollama.com/)
+[![FAISS](https://img.shields.io/badge/FAISS-Vector%20Search-4285F4)](https://github.com/facebookresearch/faiss)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+*Ask questions · Get structured explanations · Attempt MCQs · Run practice exams — all powered by a local LLM and your own PDF study materials.*
+
+</div>
+
+---
+
+## 📌 Overview
+
+**AZ-900 AI Tutor** is a fully local, privacy-first exam preparation tool. It combines a **Retrieval-Augmented Generation (RAG)** pipeline with an **Ollama-powered Mistral LLM** to deliver rich, structured answers grounded in your own AZ-900 PDF study materials.
+
+**Key capabilities:**
+- 🧠 **Conversational AI tutor** with multi-turn session memory
+- 📝 **Structured answers** — definition, simple explanation, real-world example, and an MCQ for every topic query
+- 🔍 **Exam question mode** — auto-detects MCQ-style queries and answers with per-option reasoning
+- 📊 **Practice exams** — 25+ hand-curated questions across 9 AZ-900 topic domains
+- 📈 **Performance tracking** — tracks your answers per topic and surfaces weak areas
+- 🖥️ **Built-in Web UI** — served directly from FastAPI (`/app`), no separate server needed
+- 🔒 **100% local** — no data leaves your machine; no OpenAI API key required
+
+---
+
+## 🏗️ Architecture
 
 ```
-┌──────────────┐     ┌──────────────────┐     ┌────────────────┐
-│   PDF Files  │────▶│  Text Extraction │────▶│  Chunking      │
-│   (data/)    │     │  (PyMuPDF)       │     │  (200-500 wds) │
-└──────────────┘     └──────────────────┘     └───────┬────────┘
-                                                      │
-                                                      ▼
-┌──────────────┐     ┌──────────────────┐     ┌────────────────┐
-│  FAISS Index │◀────│  Embeddings      │◀────│  Chunks        │
-│  (vectorstore)│    │  (MiniLM-L6-v2)  │     │                │
-└──────┬───────┘     └──────────────────┘     └────────────────┘
-       │
-       │  GET /ask?query=...
-       ▼
-┌──────────────┐     ┌──────────────────┐     ┌────────────────┐
-│  Top-3 Match │────▶│  Flan-T5         │────▶│  Structured    │
-│  Retrieval   │     │  (Local LLM)     │     │  JSON Response │
-└──────────────┘     └──────────────────┘     └────────────────┘
+┌─────────────────────────────────────────────────────────────────────┐
+│                        INGESTION PIPELINE                           │
+│                      (build_vectorstore.py)                         │
+│                                                                     │
+│  ┌──────────────┐   ┌──────────────────┐   ┌───────────────────┐  │
+│  │  PDF Files   │──▶│  PyMuPDF Extract │──▶│  Clean + Tag      │  │
+│  │  (data/*.pdf)│   │  (ingest.py)     │   │  Topic Markers    │  │
+│  └──────────────┘   └──────────────────┘   └────────┬──────────┘  │
+│                                                      │             │
+│                                                      ▼             │
+│  ┌──────────────┐   ┌──────────────────┐   ┌───────────────────┐  │
+│  │  FAISS Index │◀──│  MiniLM-L6-v2   │◀──│  200–500 word     │  │
+│  │  (vectorstore│   │  Embeddings      │   │  Paragraph Chunks │  │
+│  │  /faiss.index│   │  (embeddings.py) │   │  (ingest.py)      │  │
+│  └──────┬───────┘   └──────────────────┘   └───────────────────┘  │
+└─────────┼───────────────────────────────────────────────────────────┘
+          │
+          │             QUERY PIPELINE  (main.py + generator.py)
+          ▼
+┌─────────────────┐   ┌─────────────────┐   ┌────────────────────────┐
+│  POST /chat     │──▶│  Cosine Search  │──▶│  Top-K Chunks          │
+│  {query, history│   │  FAISS + MiniLM │   │  + Conversation Hist.  │
+│   top_k}        │   └─────────────────┘   └──────────┬─────────────┘
+└─────────────────┘                                     │
+                                                        ▼
+                                          ┌─────────────────────────┐
+                                          │  Ollama / Mistral       │
+                                          │  (localhost:11434)      │
+                                          │                         │
+                                          │  Auto-selects mode:     │
+                                          │  • topic_learning       │
+                                          │  • exam_question        │
+                                          └──────────┬──────────────┘
+                                                     │
+                                                     ▼
+                                          ┌─────────────────────────┐
+                                          │  Structured JSON         │
+                                          │  {definition, explain,  │
+                                          │   example, mcq, sources}│
+                                          └─────────────────────────┘
 ```
 
-## Quick Start
+---
 
-### 1. Install Dependencies
+## 📁 Project Structure
+
+```
+az900-tutor/
+│
+├── 📂 data/                        # AZ-900 PDF study materials (8 files included)
+│   ├── AZ-900 (Study Guide).pdf
+│   ├── AZ-900 Azure Fundamentals.pdf
+│   ├── 100-practice-questions-for-az_900.pdf
+│   ├── AdamMarczakCheatSheets.pdf
+│   ├── azure-az-900-study-notes.pdf
+│   └── ...
+│
+├── 📂 vectorstore/                 # Auto-generated by build_vectorstore.py
+│   ├── faiss.index                 # FAISS cosine-similarity vector index
+│   └── chunks.json                 # Text chunks mapped to index positions
+│
+├── 🐍 main.py                      # FastAPI app — all endpoints, question bank & performance tracker
+├── 🐍 generator.py                 # Ollama/Mistral client, prompt engineering & MCQ normalization
+├── 🐍 embeddings.py                # MiniLM sentence-transformer + FAISS index build/search
+├── 🐍 ingest.py                    # PDF loading, cleaning, topic tagging, paragraph chunking
+├── 🐍 build_vectorstore.py         # One-time CLI script: ingest PDFs → build FAISS index
+├── 🐍 config.py                    # Path & model configuration constants
+├── 🐍 build_report.py              # Utility to generate code analysis reports
+├── 🌐 code.html                    # Bundled frontend UI (served at /app)
+│
+├── 📄 requirements.txt             # Python dependencies
+├── 📄 Procfile                     # Deployment config (Railway / Heroku)
+├── 📄 runtime.txt                  # Python runtime pin
+├── 📄 .env                         # Environment variables (GROQ_API_KEY, etc.)
+├── 📄 DESIGN.md                    # UI/UX design system documentation
+└── 📄 README.md                    # This file
+```
+
+---
+
+## ⚡ Quick Start
+
+### Prerequisites
+
+| Tool | Version | Purpose |
+|------|---------|---------|
+| Python | 3.11+ | Runtime |
+| [Ollama](https://ollama.com) | Latest | Local LLM server |
+| `mistral:latest` | via Ollama | Answer generation |
+
+### 1. Clone the Repository
 
 ```bash
+git clone https://github.com/gouravgupta29092006-rgb/az900-tutor.git
+cd az900-tutor
+```
+
+### 2. Install Python Dependencies
+
+```bash
+# Create and activate a virtual environment (recommended)
+python -m venv .venv
+.venv\Scripts\activate        # Windows
+# source .venv/bin/activate   # macOS / Linux
+
+# Install dependencies
 pip install -r requirements.txt
 ```
 
-### 2. Add Your PDFs
+### 3. Install & Start Ollama
 
-Place your AZ-900 study material PDF files into the `data/` folder.
+```bash
+# Download from https://ollama.com, then pull the model:
+ollama pull mistral:latest
 
-### 3. Build the Vector Store
+# Keep this running in a separate terminal
+ollama serve
+```
+
+### 4. Configure Environment
+
+```bash
+# Edit .env and set your variables
+GROQ_API_KEY=your_groq_api_key_here   # Optional — only needed for Groq-based generation
+```
+
+> The default setup uses **Ollama locally** — no external API key is required.
+
+### 5. Build the Vector Store
+
+Run **once** to ingest your PDF study materials and build the FAISS index:
 
 ```bash
 python build_vectorstore.py
 ```
 
-This will:
-- Extract text from all PDFs in `data/`
-- Clean and split into 200–500 word chunks
-- Generate embeddings with `all-MiniLM-L6-v2`
-- Save the FAISS index to `vectorstore/`
+This pipeline:
+1. 📂 Loads all PDFs from `data/`
+2. 🧹 Cleans text and removes artifacts (page numbers, form feeds)
+3. 🏷️ Tags paragraphs with topic labels (Storage, Networking, Security, etc.)
+4. ✂️ Splits into 200–500 word chunks with paragraph awareness
+5. 🔢 Generates 384-dim embeddings with `all-MiniLM-L6-v2` (~80 MB)
+6. 💾 Saves `faiss.index` and `chunks.json` to `vectorstore/`
 
-### 4. Start the API Server
+### 6. Start the Server
 
 ```bash
 python main.py
 ```
 
-Server runs at `http://localhost:8000`.
+| URL | Purpose |
+|-----|---------|
+| `http://localhost:8000/app` | 🌐 Interactive Web UI |
+| `http://localhost:8000/docs` | 📖 Swagger API documentation |
+| `http://localhost:8000/` | Redirects to `/app` |
 
-### 5. Ask Questions
+---
 
-```bash
-curl "http://localhost:8000/ask?query=what+is+azure"
+## 🔌 API Reference
+
+### `POST /chat` — Conversational Tutor ⭐
+
+The primary endpoint. Supports multi-turn conversation history for contextual follow-ups.
+
+**Request Body:**
+```json
+{
+  "query": "What is Azure Blob Storage?",
+  "history": [
+    {"role": "user", "content": "What is Azure?"},
+    {"role": "assistant", "content": "Azure is Microsoft's cloud platform..."}
+  ],
+  "top_k": 3
+}
 ```
 
-Or open the interactive API docs at `http://localhost:8000/docs`.
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `query` | `str` | required | Your AZ-900 question (min 3 chars) |
+| `history` | `list` | `[]` | Previous conversation messages |
+| `top_k` | `int` | `3` | Number of RAG chunks to retrieve (1–10) |
 
-## API Endpoints
+**Response — Topic Learning Mode:**
+```json
+{
+  "query": "What is Azure Blob Storage?",
+  "mode": "topic_learning",
+  "definition": "Azure Blob Storage is Microsoft's object storage solution...",
+  "simple_explanation": "Think of it like a giant folder in the cloud...",
+  "real_world_example": "A media company uses Blob Storage to host video files...",
+  "mcq": {
+    "question": "Which Azure service is best suited for storing images and videos?",
+    "options": [
+      {"label": "A", "text": "Azure SQL Database"},
+      {"label": "B", "text": "Azure Blob Storage"},
+      {"label": "C", "text": "Azure Virtual Machines"},
+      {"label": "D", "text": "Azure Active Directory"}
+    ],
+    "correct_answer": "B",
+    "explanation": "Blob Storage is optimized for unstructured data like images and media."
+  },
+  "sources": [
+    {"chunk_index": 42, "relevance_score": 0.9123},
+    {"chunk_index": 17, "relevance_score": 0.8764}
+  ],
+  "response_time_seconds": 4.32,
+  "weak_topic_hint": "⚠️ You seem weak in: Networking. Would you like a quick test?"
+}
+```
 
-### `GET /` — Health Check
-Returns service info and status.
+**Response — Exam Question Mode** (auto-detected when query contains A/B/C/D options):
+```json
+{
+  "query": "Which of the following... A) ... B) ...",
+  "mode": "exam_question",
+  "answer": "The correct answer is B. Here is why...",
+  "sources": [...]
+}
+```
 
-### `GET /ask?query=<question>&top_k=3` — Ask a Question
-**Parameters:**
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `query`   | str  | required | Your AZ-900 question (3-500 chars) |
-| `top_k`   | int  | 3 | Number of chunks to retrieve (1-10) |
+---
+
+### `POST /evaluate` — Record Answer
+
+Track your answer for performance analytics.
+
+**Request Body:**
+```json
+{ "topic": "Azure Storage", "correct": true }
+```
 
 **Response:**
 ```json
 {
-  "query": "What is Azure?",
-  "definition": "...",
-  "simple_explanation": "...",
-  "real_world_example": "...",
-  "mcq": {
-    "question": "...",
-    "options": [
-      {"label": "A", "text": "..."},
-      {"label": "B", "text": "..."},
-      {"label": "C", "text": "..."},
-      {"label": "D", "text": "..."}
-    ],
-    "correct_answer": "A"
-  },
-  "sources": [
-    {"chunk_index": 12, "relevance_score": 0.8421},
-    {"chunk_index": 5, "relevance_score": 0.7893},
-    {"chunk_index": 31, "relevance_score": 0.7456}
-  ],
-  "response_time_seconds": 3.42
+  "status": "recorded",
+  "evaluated": {"topic": "Azure Storage", "correct": true},
+  "user_stats": {
+    "correct": 12, "wrong": 3,
+    "topics": { "Azure Storage": {"correct": 5, "wrong": 1} }
+  }
 }
 ```
 
-### `GET /stats` — Knowledge Base Stats
-Returns statistics about the indexed content.
+---
 
-## Project Structure
+### `GET /performance` — Session Stats
+
+Returns your current session stats and weakest topic.
+
+---
+
+### `GET /weak-topics` — Weak Topic Analysis
+
+Returns all topics sorted by error rate (highest first).
+
+```json
+{
+  "weak_topics": [
+    {"topic": "Azure Networking", "correct": 1, "wrong": 4, "total": 5, "error_rate": 0.80}
+  ],
+  "total_topics_tracked": 5,
+  "overall": {"correct": 12, "wrong": 8}
+}
+```
+
+---
+
+### `POST /start-exam` — Generate Practice Exam
+
+Generates a randomized practice exam, optionally filtered by topic.
+
+**Request Body:**
+```json
+{ "topic": "Cloud Concepts", "count": 10 }
+```
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `topic` | `str` | `null` | Topic filter (omit for mixed exam) |
+| `count` | `int` | `10` | Questions to generate (1–15) |
+
+**Available Topics:** `Cloud Concepts` · `Azure Architecture` · `Azure Compute` · `Azure Storage` · `Azure Networking` · `Identity & Security` · `Cloud Governance` · `Cost Management` · `Azure Management`
+
+---
+
+### `GET /kb-stats` — Knowledge Base Statistics
+
+```json
+{
+  "total_chunks": 312,
+  "total_vectors": 312,
+  "embedding_dimension": 384,
+  "avg_chunk_words": 347.2,
+  "min_chunk_words": 200,
+  "max_chunk_words": 500
+}
+```
+
+---
+
+### `GET /test` — Quick Quiz Mode
+
+Returns a quick set of starter quiz questions, optionally focused on your weakest topic.
+
+---
+
+### `GET /stats` — Alias for `/performance`
+
+---
+
+## 🧪 Exam Topic Coverage
+
+| Domain | Questions |
+|--------|-----------|
+| ☁️ Cloud Concepts | 6 |
+| 🏛️ Azure Architecture | 5 |
+| 💻 Azure Compute | 4 |
+| 💾 Azure Storage | 2 |
+| 🌐 Azure Networking | 3 |
+| 🔐 Identity & Security | 2 |
+| 🛡️ Cloud Governance | 3 |
+| 💰 Cost Management | 2 |
+| 📊 Azure Management | 1 |
+
+---
+
+## 🤖 How the AI Works
+
+### Dual Generation Modes
+
+| Mode | Triggered When | Output |
+|------|---------------|--------|
+| **Topic Learning** | Open-ended question | `definition` + `simple_explanation` + `real_world_example` + `MCQ` |
+| **Exam Question** | Query contains `A) B) C) D)` options or exam keywords | Direct answer + reasoning per option |
+
+### RAG Pipeline
+
+1. **Embed:** Query encoded by `all-MiniLM-L6-v2` (384-dim, ~80 MB)
+2. **Retrieve:** FAISS cosine search on L2-normalized vectors (`IndexFlatIP`)
+3. **Context:** Top-K chunks + last 3 conversation turns injected into prompt
+4. **Generate:** Ollama `mistral:latest` returns structured JSON
+
+### MCQ Reliability Strategy
+
+The MCQ normalizer uses a priority chain to reliably extract the correct answer:
+
+1. `correct_answer_text` — full text match against option list (most reliable)
+2. Numeric index in `correct_answer` (1-based)
+3. Letter (A/B/C/D) — only accepted when text is unavailable
+4. Fallback: template-based MCQ when all parsing fails
+
+---
+
+## 🧩 Module Reference
+
+| Module | Role |
+|--------|------|
+| `main.py` | FastAPI app, all HTTP endpoints, 25+ question bank, in-memory performance tracker |
+| `generator.py` | Ollama HTTP client, prompt engineering, MCQ normalization, exam-mode detection |
+| `embeddings.py` | Sentence-transformer loading, FAISS index build and cosine search |
+| `ingest.py` | PDF loading (PyMuPDF), text cleaning, topic tagging, paragraph-aware chunking |
+| `build_vectorstore.py` | CLI script: ingest → embed → build FAISS index |
+| `config.py` | Centralized path & model name constants |
+| `build_report.py` | Utility for generating code analysis reports |
+
+---
+
+## 🎨 Frontend UI
+
+A full web interface is bundled in `code.html` and served at `/app`. Design follows the **"Scholarly Sanctuary"** system (see `DESIGN.md`):
+
+- **Fonts:** Manrope (headlines) + Inter (body)
+- **Colors:** Intellectual Blues (`#0052ae`) + Paper Neutrals
+- **Components:** Glassmorphism chat bubbles, quiz action cards, animated "Aura" progress loader
+- **Self-contained:** No CDN dependencies for logic — the HTML is entirely self-hosted
+
+---
+
+## 🚀 Deployment
+
+### Local
+
+```bash
+python main.py
+# → http://localhost:8000
+```
+
+### Railway / Heroku
+
+The `Procfile` is pre-configured:
 
 ```
-az900-tutor/
-├── data/                  # Place AZ-900 PDF files here
-├── vectorstore/           # Auto-generated FAISS index & chunks
-│   ├── faiss.index
-│   └── chunks.json
-├── ingest.py              # PDF loading, cleaning, chunking
-├── embeddings.py          # Sentence-transformer embeddings + FAISS
-├── generator.py           # Flan-T5 answer generation
-├── build_vectorstore.py   # One-time index builder
-├── main.py                # FastAPI application
-├── requirements.txt       # Python dependencies
-└── README.md              # This file
+web: uvicorn main:app --host 0.0.0.0 --port $PORT
 ```
 
-## Key Design Decisions
+> **Important:** Commit the `vectorstore/` directory (with `faiss.index` + `chunks.json`) to your repository. Production environments may not have the PDFs or scripts to rebuild the index.
 
-- **Fully Offline**: No OpenAI, no external APIs. All models run locally.
-- **Lightweight**: Uses `all-MiniLM-L6-v2` (~80MB) and `flan-t5-base` (~950MB).
-- **Cosine Similarity**: FAISS index uses L2-normalized vectors with inner product for cosine similarity search.
-- **Structured Output**: Every response includes definition, explanation, example, and an MCQ — ideal for exam prep.
-- **Fallback MCQ**: If the LLM output can't be parsed into a proper MCQ, a template-based question is generated.
+### Environment Variables
 
-## Constraints
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `GROQ_API_KEY` | Optional | Groq API key for cloud-based generation |
+| `PORT` | Auto (Railway) | HTTP port for the web server |
 
-- ✅ Fully offline
-- ✅ No OpenAI or external APIs
-- ✅ Lightweight (runs on CPU)
-- ✅ Retrieval-based generation only (answers grounded in source material)
+---
+
+## 🔧 Configuration
+
+Edit `config.py` to tune chunking and model settings:
+
+```python
+MIN_CHUNK_WORDS = 200         # Minimum words per chunk
+MAX_CHUNK_WORDS = 500         # Maximum words per chunk
+CHUNK_OVERLAP_WORDS = 50      # Overlap between consecutive chunks
+EMBEDDING_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+TOP_K = 3                     # Chunks retrieved per query
+```
+
+Edit `generator.py` to switch the Ollama model:
+
+```python
+OLLAMA_BASE_URL = "http://localhost:11434"
+MODEL_NAME = "mistral:latest"   # Try: llama3, phi3:mini, gemma2, etc.
+```
+
+---
+
+## 📚 Study Materials Included
+
+| File | Description |
+|------|-------------|
+| `AZ-900 (Study Guide).pdf` | Comprehensive official-style study guide (~24 MB) |
+| `AZ-900 Azure Fundamentals.pdf` | Core fundamentals reference |
+| `AZ-900_-_Study_Guide__1_.pdf` | Additional detailed study guide |
+| `100-practice-questions-for-az_900.pdf` | 100 practice exam questions |
+| `AdamMarczakCheatSheets.pdf` | Concise cheat sheets by Adam Marczak |
+| `azure-az-900-study-notes.pdf` | Community study notes |
+| `Azure Fundamentals Certification (AZ-900)...pdf` | Free 3-hour course companion |
+| `🔷 Episode 1 🔷.pdf` | Episode-based learning content |
+
+---
+
+## 🛠️ Troubleshooting
+
+| Problem | Solution |
+|---------|----------|
+| `FileNotFoundError: FAISS index not found` | Run `python build_vectorstore.py` first |
+| `Ollama unreachable at localhost:11434` | Run `ollama serve` in a separate terminal |
+| `Model 'mistral:latest' not found` | Run `ollama pull mistral:latest` |
+| `No PDF files found in data/` | Ensure PDFs are placed inside the `data/` directory |
+| `ModuleNotFoundError` | Run `pip install -r requirements.txt` |
+| Slow responses | Use a smaller model: `ollama pull phi3:mini` then update `MODEL_NAME` in `generator.py` |
+
+---
+
+## 🧰 Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Web Framework | FastAPI 0.115 |
+| ASGI Server | Uvicorn 0.30 |
+| Local LLM | Ollama — `mistral:latest` |
+| Embeddings | sentence-transformers — `all-MiniLM-L6-v2` (~80 MB) |
+| Vector Search | FAISS (CPU) — `IndexFlatIP` with L2 normalization |
+| PDF Extraction | PyMuPDF (fitz) 1.24 |
+| Data Validation | Pydantic v2 |
+| Env Config | python-dotenv |
+| Numeric | NumPy < 2.0 |
+
+---
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/my-feature`
+3. Commit your changes: `git commit -m 'Add my feature'`
+4. Push to the branch: `git push origin feature/my-feature`
+5. Open a Pull Request
+
+---
+
+## 📄 License
+
+This project is licensed under the **MIT License**.
+
+---
+
+<div align="center">
+
+Made with ❤️ for AZ-900 exam candidates everywhere.
+
+**Good luck on your exam! ☁️**
+
+</div>
