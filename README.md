@@ -412,34 +412,6 @@ A full web interface is bundled in `code.html` and served at `/app`. Design foll
 
 ---
 
-## 🚀 Deployment
-
-### Local
-
-```bash
-python main.py
-# → http://localhost:8000
-```
-
-### Railway / Heroku
-
-The `Procfile` is pre-configured:
-
-```
-web: uvicorn main:app --host 0.0.0.0 --port $PORT
-```
-
-> **Important:** Commit the `vectorstore/` directory (with `faiss.index` + `chunks.json`) to your repository. Production environments may not have the PDFs or scripts to rebuild the index.
-
-### Environment Variables
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `GROQ_API_KEY` | Optional | Groq API key for cloud-based generation |
-| `PORT` | Auto (Railway) | HTTP port for the web server |
-
----
-
 ## 🔧 Configuration
 
 Edit `config.py` to tune chunking and model settings:
